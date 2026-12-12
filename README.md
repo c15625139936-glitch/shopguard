@@ -100,7 +100,7 @@ uv venv --python 3.12 && uv pip install --python .venv/bin/python -r requirement
 
 ```
 data/      reviews_raw.csv（600 条合成）  label_sample.csv（100 条盲标）  feedback.jsonl（回流）
-docs/      02 标注规范 · 03 kappa · 04 基线 · 05 模型 · 06 压测 · 07 影子A/B+台账 · 08 漂移 · 09 云端 · 10 商业化 · 11 考纲覆盖 · 12 表征横切 · 13 概率校准 · 14 岗位反推 · 15 难例路由 · 16 RAG · 17 数字清单
+docs/      02 标注规范 · 03 kappa · 04 基线 · 05 模型 · 06 压测 · 07 影子A/B+台账 · 08 漂移 · 09 云端 · 10 商业化 · 11 考纲覆盖 · 12 表征横切 · 13 概率校准 · 14 岗位反推 · 15 难例路由 · 16 RAG · 17 数字清单 · 18 投递清单 · 19 复盘长文
 models/    classifier.joblib（校准 LinearSVC）  model_meta.json（阈值与规则）
 scripts/   gen_data · label_work · rule_baseline · train_eval · loadtest · shadow_ab · review_queue · drift_check · cloud_contract_check · model_shootout · calib_check · triage_router · rag_eval · ci/assert_metrics
 src/       predictor.py（HybridPredictor，训练与上线共用一条路径）  api.py  cloud_adapters.py  rag_pipeline.py（BM25+拒答+引用护栏）
