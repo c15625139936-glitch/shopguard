@@ -9,11 +9,16 @@
   4. /batch 长度不符、超上限必须 422
   5. /predict 的 latency_ms 必须是数字且 >= 0
 """
+import json
 import os
 import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+# 回流测试写到临时文件，绝不污染 data/feedback.jsonl；必须在 import app 之前设好
+FB_PATH = "/tmp/shopguard-feedback-test.jsonl"
+os.environ["SHOPGUARD_FEEDBACK"] = FB_PATH
 
 from fastapi.testclient import TestClient  # noqa: E402
 
@@ -29,6 +34,8 @@ CASES = [
 class TestAPI(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        if os.path.exists(FB_PATH):
+            os.remove(FB_PATH)
         cls.c = TestClient(app)
         cls.c.__enter__()
         cls.health = cls.c.get("/health").json()
@@ -72,6 +79,25 @@ class TestAPI(unittest.TestCase):
 
     def test_batch_empty_422(self):
         self.assertEqual(self.c.post("/batch", json={"items": []}).status_code, 422)
+
+    def test_feedback_written_and_counted(self):
+        r1 = self.c.post("/feedback", json={"text": "垃圾商家，全家都别信", "predicted": "R1",
+                                           "corrected": "R3", "reviewer": "cs01", "note": "辱骂应 R3"})
+        self.assertEqual(r1.status_code, 200)
+        self.assertTrue(r1.json()["is_misjudge"])
+        r2 = self.c.post("/feedback", json={"text": "已收到，做工挺好", "predicted": "R0", "corrected": "R0"})
+        self.assertEqual(r2.status_code, 200)
+        self.assertFalse(r2.json()["is_misjudge"])
+        with open(FB_PATH, encoding="utf-8") as f:
+            rows = [json.loads(x) for x in f if x.strip()]
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[0]["corrected"], "R3")
+        self.assertIn("ts", rows[0])
+        self.assertEqual(self.c.get("/health").json()["n_feedback"], 2)
+
+    def test_feedback_bad_label_422(self):
+        self.assertEqual(self.c.post("/feedback", json={"text": "x", "predicted": "R9",
+                                                       "corrected": "R0"}).status_code, 422)
 
 
 if __name__ == "__main__":
