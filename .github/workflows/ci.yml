@@ -58,6 +58,25 @@ jobs:
       - name: 闸 9 服务冒烟压测（10 并发 × 100，仅证明链路通，不作 SLA）
         run: ./.venv/bin/python scripts/loadtest.py --concurrency 10 --requests 100 --workers 2
 
+      - name: 闸 10 表征横切（防指标回归：生产 macro-F1 不得跌破 0.90）
+        run: |
+          ./.venv/bin/python scripts/model_shootout.py | tee /tmp/shootout.log
+          grep -q "生产：规则兜底+模型  macro-F1 0.9" /tmp/shootout.log
+          grep -q "R3 召回 1.000" /tmp/shootout.log
+
+      - name: 闸 11 概率校准（ECE ≤ 0.10，超标即红）
+        run: |
+          ./.venv/bin/python scripts/calib_check.py | tee /tmp/calib.log
+          test -s docs/13-calibration.md
+          ./.venv/bin/python -c "
+          import re,sys
+          s=open('/tmp/calib.log',encoding='utf-8').read()
+          ece=[float(x) for x in re.findall(r'ECE\(OOF\) ([0-9.]+)', s)]
+          assert ece, '没抓到 ECE 数字'
+          print('max ECE(OOF) =', max(ece), '阈值 0.10')
+          sys.exit(0 if max(ece) <= 0.10 else 1)
+          "
+
       - name: 归档证据
         if: always()
         uses: actions/upload-artifact@v4

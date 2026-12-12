@@ -97,11 +97,12 @@ uv venv --python 3.12 && uv pip install --python .venv/bin/python -r requirement
 
 ```
 data/      reviews_raw.csv（600 条合成）  label_sample.csv（100 条盲标）  feedback.jsonl（回流）
-docs/      02 标注规范 · 03 kappa · 04 基线 · 05 模型 · 06 压测 · 07 影子A/B+台账 · 08 漂移 · 09 云端 · 10 商业化
+docs/      02 标注规范 · 03 kappa · 04 基线 · 05 模型 · 06 压测 · 07 影子A/B+台账 · 08 漂移 · 09 云端 · 10 商业化 · 11 考纲覆盖 · 12 表征横切 · 13 概率校准
 models/    classifier.joblib（校准 LinearSVC）  model_meta.json（阈值与规则）
-scripts/   gen_data · label_work · rule_baseline · train_eval · loadtest · shadow_ab · review_queue · drift_check · cloud_contract_check
+scripts/   gen_data · label_work · rule_baseline · train_eval · loadtest · shadow_ab · review_queue · drift_check · cloud_contract_check · model_shootout · calib_check · ci/assert_metrics
 src/       predictor.py（HybridPredictor，训练与上线共用一条路径）  api.py  cloud_adapters.py
 tests/     test_api.py（9 项）  test_cloud.py（5 项）
+.github/   workflows/ci.yml（11 道闸：数据→一致性→基线→训练→测试→指标→漂移→云端→压测→横切→校准）
 ```
 
 ## 没做的事（写出来，比装作做了更值钱）
@@ -109,4 +110,4 @@ tests/     test_api.py（9 项）  test_cloud.py（5 项）
 - 没接真实数据：没有商家授权数据，全部合成。
 - 没做大模型话术生成：`docs/02` 里的话术护栏是模板+槽位，生成质量未做人工评分（评估计划见 §7 指标口径）。
 - 没做多租户与鉴权：`/predict` 无 API Key，仅本机验证用。
-- 没做 CI：测试靠本地一条命令跑，未接 GitHub Actions（下一步）。
+- 没做 GPU 与云端训练：全流程在 10 核 CPU 上完成，TI-ONE 未真跑；CI 里的压测是 2 核共享 runner 的冒烟，不能当 SLA。
