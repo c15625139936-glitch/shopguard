@@ -1,0 +1,70 @@
+name: shopguard-ci
+
+# 三条闸，顺序不能换：数据能造 → 指标达标 → 服务能跑。
+# 压测在 CI 上只做冒烟（共享 runner，2 核，不能代表 SLA），SLA 结论以本机实测为准。
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: 建 3.12 环境并装依赖
+        run: |
+          uv venv --python 3.12
+          uv pip install --python .venv/bin/python -r requirements.txt
+
+      - name: 闸 1 数据可造（确定性：同 seed 同字节数）
+        run: |
+          ./.venv/bin/python scripts/gen_data.py --n 600 --seed 20261212 --out data/reviews_raw.csv
+          test "$(grep -c '' data/reviews_raw.csv)" = "601"
+          echo "行数（含表头）= $(grep -c '' data/reviews_raw.csv)"
+
+      - name: 闸 2 一致性验收（kappa ≥ 0.80）
+        run: |
+          ./.venv/bin/python scripts/label_work.py --score | tee /tmp/kappa.log
+          grep -q "通过" /tmp/kappa.log
+
+      - name: 闸 3 规则基线可跑（不要求分数，只要求不崩）
+        run: ./.venv/bin/python scripts/rule_baseline.py
+
+      - name: 闸 4 训练并落盘（指标门槛由 assert_metrics 判）
+        run: ./.venv/bin/python scripts/train_eval.py
+
+      - name: 闸 5 单元测试（14 项）
+        run: ./.venv/bin/python -m unittest discover -s tests -v
+
+      - name: 闸 6 关键指标（kappa/召回/F1/证据产物）
+        run: ./.venv/bin/python scripts/ci/assert_metrics.py
+
+      - name: 闸 7 漂移三段式（绿 → 红 → 绿）
+        run: ./.venv/bin/python scripts/drift_check.py --self-test
+
+      - name: 闸 8 云端契约（stub + 缺凭证必抛错）
+        run: ./.venv/bin/python scripts/cloud_contract_check.py
+
+      - name: 闸 9 服务冒烟压测（10 并发 × 100，仅证明链路通，不作 SLA）
+        run: ./.venv/bin/python scripts/loadtest.py --concurrency 10 --requests 100 --workers 2
+
+      - name: 归档证据
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shopguard-evidence
+          path: |
+            docs/*.md
+            docs/*.json
+            models/model_meta.json
+          if-no-files-found: warn
