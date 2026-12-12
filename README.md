@@ -1,5 +1,7 @@
 # ShopGuard · 商家评价风险分级与合规话术生成
 
+[![shopguard-ci](https://github.com/c15625139936-glitch/shopguard/actions/workflows/ci.yml/badge.svg)](https://github.com/c15625139936-glitch/shopguard/actions/workflows/ci.yml)
+
 把「商家收到的评价」拆成四档、把红线单独兜底、把回复话术做成带护栏的模板——一条能跑、能测、能上线、也能说清边界的服务。
 
 一句话定位：**不是替代客服，是让客服一眼看出哪条会把店搞没。**

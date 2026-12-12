@@ -43,7 +43,7 @@ jobs:
       - name: 闸 4 训练并落盘（指标门槛由 assert_metrics 判）
         run: ./.venv/bin/python scripts/train_eval.py
 
-      - name: 闸 5 单元测试（14 项）
+      - name: 闸 5 单元测试（19 项）
         run: ./.venv/bin/python -m unittest discover -s tests -v
 
       - name: 闸 6 关键指标（kappa/召回/F1/证据产物）
