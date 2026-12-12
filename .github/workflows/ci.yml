@@ -77,7 +77,30 @@ jobs:
           sys.exit(0 if max(ece) <= 0.10 else 1)
           "
 
-      - name: 归档证据
+      - name: 闸 12 难例路由（复核率 ≤ 30%，R3 捕获必须 100%）
+        run: |
+          ./.venv/bin/python scripts/triage_router.py | tee /tmp/triage.log
+          ./.venv/bin/python -c "
+          import re,sys
+          s=open('/tmp/triage.log',encoding='utf-8').read()
+          rr=float(re.search(r'抽检 10%：复核 \d+/\d+（([0-9]+)%）', s).group(1))
+          cap=re.search(r'抽检 10%：.*?捕获 \d+/\d+（([0-9]+)%）', s).group(1)
+          print('复核率', rr, '% / 捕获率', cap, '%')
+          sys.exit(0 if rr <= 30 and cap == '100' else 1)
+          "
+
+      - name: 闸 13 RAG 检索与拒答（Recall@3 ≥ 80%，契约必须 PASS）
+        run: |
+          ./.venv/bin/python scripts/rag_eval.py | tee /tmp/rag.log
+          grep -q "契约：PASS" /tmp/rag.log
+          ./.venv/bin/python -c "
+          import re,sys
+          s=open('/tmp/rag.log',encoding='utf-8').read()
+          r=float(re.search(r'Recall@3.*?= ([0-9.]+)%', s).group(1))
+          print('Recall@3 =', r, '%（门槛 80%）')
+          sys.exit(0 if r >= 80 else 1)
+          "
+
         if: always()
         uses: actions/upload-artifact@v4
         with:

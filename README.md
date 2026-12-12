@@ -90,6 +90,7 @@ uv venv --python 3.12 && uv pip install --python .venv/bin/python -r requirement
 | TI-DataTruth 标注 | 仅导出结构对齐 | 建项目 + 导入 JSON |
 | CLS / 云监控 | 日志已是单行 JSON，未接采集 | 配日志投递与 PSI 告警规则 |
 | 智能语音 ASR/TTS | 未实现 | 不在本期范围 |
+| RAG 生成层（判档） | 仅检索+拒答+引用护栏，生成是 stub（`verified=False`） | 一个 LLM 密钥 + 评测集扩到 100 条 |
 
 **铁律**：缺凭证时抛 `CloudNotConfigured`，绝不返回「看着像成功」的结果。假绿比未实测更有害。
 
@@ -97,12 +98,12 @@ uv venv --python 3.12 && uv pip install --python .venv/bin/python -r requirement
 
 ```
 data/      reviews_raw.csv（600 条合成）  label_sample.csv（100 条盲标）  feedback.jsonl（回流）
-docs/      02 标注规范 · 03 kappa · 04 基线 · 05 模型 · 06 压测 · 07 影子A/B+台账 · 08 漂移 · 09 云端 · 10 商业化 · 11 考纲覆盖 · 12 表征横切 · 13 概率校准
+docs/      02 标注规范 · 03 kappa · 04 基线 · 05 模型 · 06 压测 · 07 影子A/B+台账 · 08 漂移 · 09 云端 · 10 商业化 · 11 考纲覆盖 · 12 表征横切 · 13 概率校准 · 14 岗位反推 · 15 难例路由 · 16 RAG · 17 数字清单
 models/    classifier.joblib（校准 LinearSVC）  model_meta.json（阈值与规则）
-scripts/   gen_data · label_work · rule_baseline · train_eval · loadtest · shadow_ab · review_queue · drift_check · cloud_contract_check · model_shootout · calib_check · ci/assert_metrics
-src/       predictor.py（HybridPredictor，训练与上线共用一条路径）  api.py  cloud_adapters.py
+scripts/   gen_data · label_work · rule_baseline · train_eval · loadtest · shadow_ab · review_queue · drift_check · cloud_contract_check · model_shootout · calib_check · triage_router · rag_eval · ci/assert_metrics
+src/       predictor.py（HybridPredictor，训练与上线共用一条路径）  api.py  cloud_adapters.py  rag_pipeline.py（BM25+拒答+引用护栏）
 tests/     test_api.py（9 项）  test_cloud.py（5 项）
-.github/   workflows/ci.yml（11 道闸：数据→一致性→基线→训练→测试→指标→漂移→云端→压测→横切→校准）
+.github/   workflows/ci.yml（13 道闸：数据→一致性→基线→训练→测试→指标→漂移→云端→压测→横切→校准→路由→RAG）
 ```
 
 ## 没做的事（写出来，比装作做了更值钱）
